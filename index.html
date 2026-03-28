@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elderly Help Community Map</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div id="app-container">
+        <!-- Sidebar / Feed -->
+        <aside id="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fa-solid fa-hands-holding-circle"></i> Community Care</h2>
+                <p>Helping our elders, together.</p>
+            </div>
+
+            <div class="feed-filter">
+                <button class="filter-btn active" data-type="all">All</button>
+                <button class="filter-btn" data-type="welfare">Welfare</button>
+                <button class="filter-btn" data-type="help">Requests</button>
+            </div>
+
+            <div class="sidebar-actions"
+                style="padding: 0 1rem 1rem 1rem; border-bottom: 1px solid var(--border-color); display: flex; gap: 0.5rem;">
+                <button id="volunteer-btn"
+                    style="flex: 2; padding: 0.75rem; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                    <i class="fa-solid fa-hand-holding-heart"></i> Volunteer
+                </button>
+                <button id="donate-btn"
+                    style="flex: 1; padding: 0.75rem; background: #eab308; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                    <i class="fa-solid fa-circle-dollar-to-slot"></i> Donate
+                </button>
+            </div>
+
+            <div id="reports-feed" class="reports-list">
+                <!-- Report Items will be injected here -->
+            </div>
+        </aside>
+
+        <!-- Map Container -->
+        <main id="map-container">
+            <div id="map"></div>
+
+            <!-- FAB implementation for mobile/desktop quick add -->
+            <div class="fab-container"
+                style="position: absolute; bottom: 2rem; right: 2rem; display: flex; flex-direction: column; gap: 1rem; align-items: flex-end; z-index: 900;">
+                <button id="chat-fab" class="fab secondary" aria-label="Get Help"
+                    style="position: static; transform: none; box-shadow: var(--shadow-lg);">
+                    <i class="fa-solid fa-robot"></i> <span class="fab-text">Tech Help</span>
+                </button>
+                <button id="add-report-btn" class="fab" aria-label="Add Report"
+                    style="position: static; box-shadow: var(--shadow-lg);">
+                    <i class="fa-solid fa-plus"></i> <span class="fab-text">New Report</span>
+                </button>
+            </div>
+
+            <!-- Chat Window -->
+            <div id="chat-window" class="chat-window hidden">
+                <div class="chat-header">
+                    <h3><i class="fa-solid fa-headset"></i> Support Bot</h3>
+                    <button id="close-chat" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="chat-messages" class="chat-messages">
+                    <div class="message bot">
+                        <p>Hello! I can help with basic tech issues or connection problems. How can I verify your
+                            wellbeing today?</p>
+                    </div>
+                </div>
+                <form id="chat-form" class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Type your question..." autocomplete="off">
+                    <button type="submit"><i class="fa-solid fa-paper-plane"></i></button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Report Modal -->
+    <div id="report-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Submit a Report</h3>
+                <button id="close-modal" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="report-form">
+                <div class="form-group">
+                    <label>Report Type</label>
+                    <div class="type-selector">
+                        <label class="radio-card welfare">
+                            <input type="radio" name="reportType" value="welfare" required>
+                            <div class="card-content">
+                                <i class="fa-solid fa-user-clock"></i>
+                                <span>Welfare Check</span>
+                                <small>Haven't seen neighbor</small>
+                            </div>
+                        </label>
+                        <label class="radio-card help">
+                            <input type="radio" name="reportType" value="help">
+                            <div class="card-content">
+                                <i class="fa-solid fa-basket-shopping"></i>
+                                <span>Help Needed</span>
+                                <small>Groceries, Tech support</small>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description (Optional)</label>
+                    <textarea id="description" placeholder="E.g., Mrs. Smith at #4 hasn't picked up her mail in 2 days."
+                        rows="3"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Location</label>
+                    <p class="location-hint"><i class="fa-solid fa-location-crosshairs"></i> Tap on the map to set
+                        location</p>
+                    <input type="hidden" id="report-lat">
+                    <input type="hidden" id="report-lng">
+                    <div id="location-preview">No location selected</div>
+                </div>
+
+                <button type="submit" class="submit-btn">Submit Report</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Volunteer Registration Modal -->
+    <div id="volunteer-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Volunteer Registration</h3>
+                <button id="close-volunteer" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="volunteer-form">
+                <div class="form-group">
+                    <label for="vol-name">Full Name</label>
+                    <input type="text" id="vol-name" class="form-input" required placeholder="John Doe">
+                </div>
+
+                <div class="form-group">
+                    <label for="vol-contact">Contact Info (Phone/Email)</label>
+                    <input type="text" id="vol-contact" class="form-input" required placeholder="contact@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="vol-skills">Skills (Required)</label>
+                    <p class="field-hint" style="font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem;">List skills
+                        like: Tech Support, Driving, Shopping, Medical</p>
+                    <textarea id="vol-skills" required placeholder="I can help with..." rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="submit-btn" style="background: var(--success-color);">Register as
+                    Volunteer</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
